@@ -3,1602 +3,282 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Piattaforma Gestione Camere & Extra Rimini</title>
-    <!-- Tailwind CSS CDN -->
+    <title>Registrazione Partecipante - Rimini Weekend 2026</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    colors: {
-                        brand: {
-                            50: '#f0f7ff',
-                            100: '#e0effe',
-                            500: '#2563eb',
-                            600: '#1d4ed8',
-                            700: '#1e40af',
-                        },
-                        budget: {
-                            green: '#10b981',
-                            extra: '#f59e0b'
-                        }
-                    }
-                }
-            }
-        }
-    </script>
-    <!-- Google Fonts Inter & FontAwesome Icons -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
         body { font-family: 'Inter', sans-serif; }
-        .tab-active { border-bottom: 3px solid #2563eb; color: #2563eb; font-weight: 600; }
-        .glass-panel { background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(8px); }
     </style>
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
 
-    <!-- Header Principal -->
+    <form name="registrazioni-rimini" data-netlify="true" hidden>
+        <input type="text" name="nome" />
+        <input type="text" name="contatto" />
+        <input type="text" name="trasporto" />
+        <input type="number" name="costo_trasporto" />
+        <input type="text" name="sistemazione" />
+        <input type="text" name="extras" />
+        <input type="text" name="extraTotal" />
+    </form>
+
     <header class="bg-slate-900 text-white shadow-lg sticky top-0 z-50">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5">
-            <div class="flex flex-col md:flex-row justify-between items-center gap-3">
-                <div class="flex items-center space-x-3">
-                    <div class="bg-blue-600 p-2 rounded-xl text-white">
-                        <i class="fa-solid fa-hotel text-xl"></i>
-                    </div>
-                    <div>
-                        <div class="flex items-center gap-2">
-                            <h1 class="text-lg font-bold tracking-tight">Rimini Weekend 2026</h1>
-                            <span id="currentRoleBadge" class="bg-emerald-500/20 text-emerald-300 text-[10px] font-bold px-2 py-0.5 rounded-full border border-emerald-500/30">
-                                Vista Partecipante
-                            </span>
-                        </div>
-                        <p class="text-xs text-slate-400">Piattaforma Raccolta Opzioni & Estrazione Rimborsi</p>
-                    </div>
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+            <div class="flex items-center space-x-3">
+                <div class="bg-blue-600 p-2.5 rounded-xl text-white">
+                    <i class="fa-solid fa-hotel text-xl"></i>
                 </div>
-                
-                <!-- Admin vs Participant Switch & Action Badges -->
-                <div class="flex flex-wrap items-center gap-2 text-xs">
-                    <!-- Mode Switcher Toggle -->
-                    <div class="bg-slate-800 p-1 rounded-xl border border-slate-700 flex items-center">
-                        <button id="btnRoleParticipant" onclick="setUserRole('participant')" class="px-3 py-1.5 rounded-lg font-bold transition bg-blue-600 text-white shadow">
-                            <i class="fa-solid fa-user-pen mr-1"></i> Modulo Partecipante
-                        </button>
-                        <button id="btnRoleAdmin" onclick="setUserRole('admin')" class="px-3 py-1.5 rounded-lg font-bold transition text-slate-400 hover:text-white">
-                            <i class="fa-solid fa-user-shield mr-1"></i> Pannello Amministratore
-                        </button>
-                    </div>
-
-                    <button onclick="openShareModal()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-semibold px-3 py-1.5 rounded-lg flex items-center space-x-1.5 transition shadow-sm">
-                        <i class="fa-solid fa-share-nodes"></i>
-                        <span>Invia Link ai Colleghi</span>
-                    </button>
-
-                    <div id="driveSyncBadge" class="hidden md:flex bg-slate-800 border border-slate-700 px-2.5 py-1.5 rounded-lg items-center space-x-2 cursor-pointer" onclick="openWorkspaceModal()">
-                        <span class="w-2.5 h-2.5 rounded-full bg-amber-500" id="driveSyncDot"></span>
-                        <span class="text-slate-300 text-xs" id="driveSyncText">Google Sheets: Non collegato</span>
-                    </div>
+                <div>
+                    <h1 class="text-lg font-bold tracking-tight">Rimini Weekend 2026</h1>
+                    <p class="text-xs text-slate-400">Modulo di Partecipazione & Richiesta Rimborsi</p>
                 </div>
             </div>
         </div>
     </header>
 
-    <!-- Main Navigation Tabs (Visible mainly in Admin or toggleable) -->
-    <div id="mainNavTabs" class="bg-white border-b border-slate-200 shadow-sm sticky top-[65px] z-40">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <nav class="flex space-x-4 sm:space-x-8 overflow-x-auto text-sm font-medium">
-                <button onclick="switchTab('booking')" id="tab-booking" class="py-3 px-1 border-b-2 font-medium flex items-center gap-2 tab-active whitespace-nowrap">
-                    <i class="fa-solid fa-pen-to-square text-blue-600"></i>
-                    <span>Compilazione Scheda</span>
-                </button>
-                <button onclick="switchTab('transport_extract')" id="tab-transport_extract" class="admin-only hidden py-3 px-1 border-b-2 border-transparent text-slate-500 hover:text-slate-700 flex items-center gap-2 whitespace-nowrap bg-emerald-50/50 px-3 rounded-t-lg">
-                    <i class="fa-solid fa-hand-holding-dollar text-emerald-600"></i>
-                    <span class="font-bold text-emerald-700">Estrazione Rimborsi Trasporto</span>
-                </button>
-                <button onclick="switchTab('admin')" id="tab-admin" class="admin-only hidden py-3 px-1 border-b-2 border-transparent text-slate-500 hover:text-slate-700 flex items-center gap-2 whitespace-nowrap">
-                    <i class="fa-solid fa-chart-pie text-indigo-600"></i>
-                    <span>Riepilogo Totale & Costi</span>
-                </button>
-                <button onclick="switchTab('rooms')" id="tab-rooms" class="admin-only hidden py-3 px-1 border-b-2 border-transparent text-slate-500 hover:text-slate-700 flex items-center gap-2 whitespace-nowrap">
-                    <i class="fa-solid fa-bed text-indigo-500"></i>
-                    <span>Tabellone Camere</span>
-                </button>
-                <button onclick="switchTab('carpool')" id="tab-carpool" class="admin-only hidden py-3 px-1 border-b-2 border-transparent text-slate-500 hover:text-slate-700 flex items-center gap-2 whitespace-nowrap">
-                    <i class="fa-solid fa-car text-amber-500"></i>
-                    <span>Coordinamento Passaggi</span>
-                </button>
-                <button onclick="switchTab('drive')" id="tab-drive" class="admin-only hidden py-3 px-1 border-b-2 border-transparent text-slate-500 hover:text-slate-700 flex items-center gap-2 whitespace-nowrap">
-                    <i class="fa-brands fa-google-drive text-emerald-600"></i>
-                    <span>Foglio Google Fogli Live</span>
-                </button>
-            </nav>
-        </div>
-    </div>
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex-grow w-full">
 
-    <!-- Main Container -->
-    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-grow w-full">
-
-        <!-- Banner guida compilazione per l'utente -->
-        <div id="participantBanner" class="mb-6 p-4 bg-gradient-to-r from-blue-600 to-indigo-700 text-white rounded-2xl shadow-md flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
-            <div class="flex items-center space-x-3">
-                <div class="p-3 bg-white/10 rounded-xl">
-                    <i class="fa-solid fa-clipboard-user text-2xl"></i>
-                </div>
-                <div>
-                    <h2 class="font-bold text-base">Modulo di Registrazione Partecipante</h2>
-                    <p class="text-xs text-blue-100">Compila i tuoi dati, la sistemazione desiderata e l'importo del trasporto per richiedere il rimborso allo sponsor.</p>
-                </div>
+        <div class="mb-8 p-5 bg-gradient-to-r from-blue-600 to-indigo-700 text-white rounded-2xl shadow-md flex items-center space-x-4">
+            <div class="p-3 bg-white/10 rounded-xl hidden sm:block">
+                <i class="fa-solid fa-clipboard-user text-2xl"></i>
             </div>
-            <span class="text-[11px] font-semibold bg-white/20 px-3 py-1 rounded-full whitespace-nowrap">
-                ⚡ Sincronizzazione automatica con l'amministratore
-            </span>
+            <div>
+                <h2 class="font-bold text-base">Scheda di Registrazione</h2>
+                <p class="text-xs text-blue-100 mt-0.5">Compila i dati personali, seleziona la sistemazione e inserisci l'eventuale costo di trasporto per calcolare il rimborso.</p>
+            </div>
         </div>
 
-        <!-- TAB 1: MODULO REGISTRAZIONE / SELEZIONE EXTRA -->
-        <div id="content-booking" class="tab-content space-y-6">
-            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
-                
-                <!-- Left & Middle Column: Registration Form -->
-                <div class="lg:col-span-2 space-y-6">
-                    <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200">
-                        <div class="flex items-center justify-between pb-4 border-b border-slate-100 mb-6">
-                            <div>
-                                <h2 class="text-lg font-bold text-slate-800">1. Dati Personali Partecipante</h2>
-                                <p class="text-xs text-slate-500">Inserisci il tuo nome per registrare la tua presenza ed i tuoi dettagli.</p>
-                            </div>
-                            <span class="px-3 py-1 bg-blue-50 text-blue-700 rounded-full text-xs font-semibold">Passo 1 di 4</span>
-                        </div>
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            
+            <div class="lg:col-span-2">
+                <div class="bg-white rounded-2xl p-6 sm:p-8 shadow-sm border border-slate-200">
+                    <form id="bookingForm" name="registrazioni-rimini" data-netlify="true" onsubmit="handleFormSubmit(event)" class="space-y-6">
+                        <input type="hidden" name="form-name" value="registrazioni-rimini" />
 
-                        <form id="bookingForm" name="partecipazioni-rimini" data-netlify="true" netlify-honeypot="bot-field" onsubmit="handleFormSubmit(event)" class="space-y-6">
-                            <!-- Hidden Netlify form identifier input -->
-                            <input type="hidden" name="form-name" value="partecipazioni-rimini" />
-                            <p class="hidden">
-                                <label>Non compilare questo campo se sei umano: <input name="bot-field" /></label>
-                            </p>
-
+                        <div>
+                            <h2 class="text-base font-bold text-slate-800 mb-4 pb-2 border-b border-slate-100 flex items-center gap-2">
+                                <i class="fa-solid fa-user text-blue-600"></i>
+                                1. Dati Partecipante
+                            </h2>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                 <div>
                                     <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-2">Nome e Cognome *</label>
-                                    <input type="text" id="participantName" name="nome_cognome" required placeholder="Es. Mario Rossi" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm">
+                                    <input type="text" id="participantName" name="nome" required placeholder="Es. Mario Rossi" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 text-sm">
                                 </div>
                                 <div>
-                                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-2">Email / Telefono di Contatto</label>
-                                    <input type="text" id="participantContact" name="contatto" placeholder="mario.rossi@email.com / 333..." class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm">
+                                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-2">Email o Telefono</label>
+                                    <input type="text" id="participantContact" name="contatto" placeholder="mario.rossi@email.com / 333..." class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 text-sm">
                                 </div>
                             </div>
+                        </div>
 
-                            <!-- Transport Preference & Reimbursement Amount -->
-                            <div class="p-4 bg-emerald-50/60 rounded-2xl border border-emerald-200 space-y-4">
-                                <div class="flex items-center justify-between">
-                                    <h3 class="text-sm font-bold text-emerald-900 flex items-center gap-2">
-                                        <i class="fa-solid fa-bus text-emerald-600 text-base"></i>
-                                        2. Mezzo di Trasporto e Importo Rimborso (Coperto da Sponsor)
-                                    </h3>
-                                    <span class="bg-emerald-200 text-emerald-800 text-[10px] font-bold px-2.5 py-0.5 rounded-full uppercase">100% Rimborsabile</span>
-                                </div>
-                                <p class="text-xs text-slate-600 leading-relaxed">
-                                    Lo sponsor coprirà le tue spese di viaggio per Rimini (carburante, autostrada, biglietto treno/bus). Indica la modalità e l'importo presunto o sostenuto.
-                                </p>
-                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                    <div>
-                                        <label class="block text-xs font-semibold text-slate-700 mb-1">Modalità di Spostamento</label>
-                                        <select id="transportOption" name="modalita_trasporto" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-500 bg-white">
-                                            <option value="auto_offro">Auto Propria (Metto a disposizione posti)</option>
-                                            <option value="auto_cerco">Cerco passaggio in auto con collega</option>
-                                            <option value="treno">Treno / Autobus di Linea</option>
-                                            <option value="autonomo">Auto Propria (Viaggio da solo/a)</option>
-                                        </select>
-                                    </div>
-                                    <div>
-                                        <label class="block text-xs font-bold text-emerald-900 mb-1">Costo Trasporto da Rimborsare (€) *</label>
-                                        <div class="relative">
-                                            <span class="absolute left-3 top-2.5 text-slate-400 font-bold">€</span>
-                                            <input type="number" id="transportCost" name="costo_trasporto" min="0" step="0.5" placeholder="0.00" class="w-full pl-8 pr-4 py-2.5 rounded-xl border-2 border-emerald-400 font-bold text-slate-800 text-sm focus:ring-2 focus:ring-emerald-500 bg-white">
-                                        </div>
-                                        <span class="text-[10px] text-slate-500 mt-1 block">Es: 45.00 per benzina/pedaggio o costo biglietto</span>
-                                    </div>
-                                </div>
-                                <div>
-                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Dettagli Trasporto / Tratta (Opzionale)</label>
-                                    <input type="text" id="transportNotes" name="dettagli_tratta" placeholder="Es. Partenza da Bologna in auto con 2 colleghi / Treno Frecciarossa A/R" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs focus:ring-2 focus:ring-emerald-500 bg-white">
-                                </div>
-                            </div>
-
-                            <!-- Room Type Selection -->
-                            <div>
-                                <h3 class="text-sm font-bold text-slate-800 mb-3 flex items-center gap-2">
-                                    <i class="fa-solid fa-bed text-blue-600"></i>
-                                    3. Tipologia di Sistemazione
-                                </h3>
-                                
-                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                    <!-- Double Room Option (In Budget) -->
-                                    <label class="relative flex flex-col p-4 border-2 rounded-xl cursor-pointer transition-all hover:border-blue-300 bg-white shadow-sm hover:shadow" id="roomLabelDouble">
-                                        <div class="flex justify-between items-start mb-2">
-                                            <input type="radio" name="roomType" value="double" checked onchange="updateCalculations()" class="text-blue-600 focus:ring-blue-500 mt-1">
-                                            <span class="bg-emerald-100 text-emerald-800 text-[10px] font-bold px-2 py-0.5 rounded-full uppercase">100% Coperto</span>
-                                        </div>
-                                        <span class="font-bold text-sm text-slate-800">Camera Doppia Comfort Queen</span>
-                                        <span class="text-xs text-slate-500 mt-1">Sistemazione condivisa con vista mare.</span>
-                                        <span class="text-xs font-semibold text-emerald-600 mt-3">Quota individuale: €0 (A carico Condir)</span>
-                                    </label>
-
-                                    <!-- Single Upgrade Option (Out of Budget) -->
-                                    <label class="relative flex flex-col p-4 border-2 rounded-xl cursor-pointer transition-all hover:border-amber-300 bg-white shadow-sm hover:shadow" id="roomLabelSingle">
-                                        <div class="flex justify-between items-start mb-2">
-                                            <input type="radio" name="roomType" value="single" onchange="updateCalculations()" class="text-amber-600 focus:ring-amber-500 mt-1">
-                                            <span class="bg-amber-100 text-amber-800 text-[10px] font-bold px-2 py-0.5 rounded-full uppercase">Extra Personale</span>
-                                        </div>
-                                        <span class="font-bold text-sm text-slate-800">Camera ad Uso Singolo</span>
-                                        <span class="text-xs text-slate-500 mt-1">Camera privata Comfort Queen con balcone vista mare.</span>
-                                        <span class="text-xs font-bold text-amber-600 mt-3">+ €25 / notte (Totale €50 per 2 notti da saldare in hotel)</span>
-                                    </label>
-                                </div>
-
-                                <!-- Roommate Preference (If double selected) -->
-                                <div id="roommateSection" class="mt-4 p-4 bg-slate-50 rounded-xl border border-slate-200">
-                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Preferenza Compagno/a di Stanza (Opzionale)</label>
-                                    <input type="text" id="roommatePreference" name="preferenza_compagno" placeholder="Es. Vorrei stare con Marco Bianchi oppure Assegnazione automatica" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500">
-                                </div>
-                            </div>
-
-                            <!-- Extra Services (Out of Budget) -->
-                            <div>
-                                <div class="flex items-center justify-between mb-3">
-                                    <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2">
-                                        <i class="fa-solid fa-sparkles text-amber-500"></i>
-                                        4. Servizi Extra Facoltativi (A proprio carico da saldare in hotel)
-                                    </h3>
-                                </div>
-
-                                <div class="space-y-3">
-                                    <!-- SPA Extra -->
-                                    <label class="flex items-center justify-between p-3.5 bg-slate-50 rounded-xl border border-slate-200 cursor-pointer hover:bg-amber-50/50 transition">
-                                        <div class="flex items-center space-x-3">
-                                            <input type="checkbox" id="extraSpa" name="extra_spa" value="SI" onchange="updateCalculations()" class="rounded text-amber-600 focus:ring-amber-500 h-4 w-4">
-                                            <div>
-                                                <div class="text-sm font-semibold text-slate-800 flex items-center gap-1.5">
-                                                    <span>Ingresso SPA Wellness Kit Included</span>
-                                                    <i class="fa-solid fa-spa text-pink-500 text-xs"></i>
-                                                </div>
-                                                <div class="text-xs text-slate-500">Piscina riscaldata, Sauna, Bagno turco e Relax.</div>
-                                            </div>
-                                        </div>
-                                        <span class="text-sm font-bold text-slate-700 whitespace-nowrap ml-2">+ €30</span>
-                                    </label>
-
-                                    <!-- Garage Extra -->
-                                    <label class="flex items-center justify-between p-3.5 bg-slate-50 rounded-xl border border-slate-200 cursor-pointer hover:bg-amber-50/50 transition">
-                                        <div class="flex items-center space-x-3">
-                                            <input type="checkbox" id="extraGarage" name="extra_garage" value="SI" onchange="updateCalculations()" class="rounded text-amber-600 focus:ring-amber-500 h-4 w-4">
-                                            <div>
-                                                <div class="text-sm font-semibold text-slate-800 flex items-center gap-1.5">
-                                                    <span>Posto Auto in Garage Hotel</span>
-                                                    <i class="fa-solid fa-square-parking text-blue-500 text-xs"></i>
-                                                </div>
-                                                <div class="text-xs text-slate-500">28€ al giorno per vettura (Totale 2 giorni €56).</div>
-                                            </div>
-                                        </div>
-                                        <span class="text-sm font-bold text-slate-700 whitespace-nowrap ml-2">+ €56</span>
-                                    </label>
-                                </div>
-                            </div>
-
-                            <!-- Dietary Intolerances & Special Diets -->
-                            <div>
-                                <h3 class="text-sm font-bold text-slate-800 mb-3 flex items-center gap-2">
-                                    <i class="fa-solid fa-utensils text-rose-500"></i>
-                                    5. Intolleranze Alimentari & Diete Speciali
-                                </h3>
-                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                    <div>
-                                        <label class="block text-xs font-semibold text-slate-600 mb-1">Tipologia Esigenza Alimentare</label>
-                                        <select id="dietaryOption" name="esigenza_alimentare" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500">
-                                            <option value="Nessuna">Nessuna (Menu Standard)</option>
-                                            <option value="Celiachia (Senza Glutine)">Celiachia (Senza Glutine)</option>
-                                            <option value="Intolleranza Lattosio">Intolleranza al Lattosio</option>
-                                            <option value="Vegetariano">Vegetariano</option>
-                                            <option value="Vegano">Vegano</option>
-                                            <option value="Altro">Altro / Allergie Specifiche</option>
-                                        </select>
-                                    </div>
-                                    <div>
-                                        <label class="block text-xs font-semibold text-slate-600 mb-1">Note per lo Chef dell'Hotel</label>
-                                        <input type="text" id="dietaryNotes" name="note_dieta" placeholder="Es. Severa allergia ai crostacei" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500">
-                                    </div>
-                                </div>
-                            </div>
-
-                            <button type="submit" class="w-full py-4 px-6 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold rounded-xl shadow-lg shadow-emerald-600/20 transition flex items-center justify-center gap-2 text-base">
-                                <i class="fa-solid fa-paper-plane text-lg"></i>
-                                <span>Invia le Mie Opzioni e Richiesta Rimborso</span>
-                            </button>
-                        </form>
-                    </div>
-                </div>
-
-                <!-- Right Column: Real-time Summary Card -->
-                <div class="lg:col-span-1">
-                    <div class="bg-slate-900 text-white rounded-2xl p-6 shadow-xl sticky top-[140px] border border-slate-800">
-                        <div class="flex items-center justify-between pb-4 border-b border-slate-800 mb-4">
-                            <h3 class="text-base font-bold flex items-center gap-2">
-                                <i class="fa-solid fa-receipt text-emerald-400"></i>
-                                Resoconto Personale
+                        <div class="p-4 bg-emerald-50/60 rounded-2xl border border-emerald-200 space-y-4">
+                            <h3 class="text-sm font-bold text-emerald-900 flex items-center gap-2">
+                                <i class="fa-solid fa-bus text-emerald-600"></i>
+                                2. Mezzo di Trasporto e Importo Rimborso
                             </h3>
-                            <span class="text-[10px] uppercase font-bold tracking-wider px-2 py-1 bg-emerald-500/20 text-emerald-300 rounded">Trasparenza</span>
-                        </div>
-
-                        <!-- Covered by Sponsor / Condir -->
-                        <div class="space-y-3 mb-6">
-                            <div class="text-xs font-semibold text-emerald-400 uppercase tracking-wider">Compreso & Rimborsato</div>
-                            <div class="p-3 bg-slate-800/80 rounded-xl border border-slate-700/60 space-y-2 text-xs">
-                                <div class="flex justify-between items-center">
-                                    <span class="text-slate-300">• Hotel 2 Notti + Pensione Completa</span>
-                                    <span class="text-emerald-400 font-bold">Incluso (€0)</span>
-                                </div>
-                                <div class="flex justify-between items-center border-t border-slate-700/50 pt-2">
-                                    <span class="text-slate-300">• Rimborso Viaggio Richiesto:</span>
-                                    <span id="summaryTransportCost" class="text-emerald-400 font-bold">€0.00</span>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="border-t border-slate-800 my-4"></div>
-
-                        <!-- Extra Fuori Budget Breakdown -->
-                        <div class="space-y-3 mb-6">
-                            <div class="text-xs font-semibold text-amber-400 uppercase tracking-wider flex justify-between">
-                                <span>Extra Personali (A tuo carico)</span>
-                            </div>
-
-                            <div id="calcBreakdown" class="space-y-2 text-xs">
-                                <div class="text-slate-400 italic">Nessun extra selezionato.</div>
-                            </div>
-                        </div>
-
-                        <div class="border-t border-slate-800 pt-4">
-                            <div class="flex justify-between items-end">
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                 <div>
-                                    <div class="text-xs text-slate-400">Totale da pagare in Hotel:</div>
-                                    <div class="text-[11px] text-slate-500">Solo per eventuali extra scelti</div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Modalità di Spostamento</label>
+                                    <select id="transportOption" name="trasporto" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-500 bg-white">
+                                        <option value="Auto Propria (Offro Posti)">Auto Propria (Metto a disposizione posti)</option>
+                                        <option value="Auto (Cerco Passaggio)">Cerco passaggio in auto</option>
+                                        <option value="Treno / Autobus">Treno / Autobus di Linea</option>
+                                        <option value="Auto Propria (Solo/a)">Auto Propria (Viaggio da solo/a)</option>
+                                    </select>
                                 </div>
-                                <div id="calcTotal" class="text-2xl font-extrabold text-amber-400">€0,00</div>
+                                <div>
+                                    <label class="block text-xs font-bold text-emerald-900 mb-1">Costo Trasporto da Rimborsare (€)</label>
+                                    <div class="relative">
+                                        <span class="absolute left-3 top-2.5 text-slate-400 font-bold">€</span>
+                                        <input type="number" id="transportCost" name="costo_trasporto" min="0" step="0.5" oninput="updateCalculations()" placeholder="0.00" class="w-full pl-8 pr-4 py-2.5 rounded-xl border-2 border-emerald-400 font-bold text-slate-800 text-sm focus:ring-2 focus:ring-emerald-500 bg-white">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div>
+                            <h3 class="text-sm font-bold text-slate-800 mb-3 flex items-center gap-2">
+                                <i class="fa-solid fa-bed text-blue-600"></i>
+                                3. Tipologia di Sistemazione
+                            </h3>
+                            
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <label class="relative flex flex-col p-4 border-2 rounded-xl cursor-pointer bg-white shadow-sm hover:border-blue-300">
+                                    <div class="flex justify-between items-start mb-2">
+                                        <input type="radio" name="roomType" value="double" checked onchange="updateCalculations()" class="text-blue-600 focus:ring-blue-500 mt-1">
+                                        <span class="bg-emerald-100 text-emerald-800 text-[10px] font-bold px-2 py-0.5 rounded-full uppercase">100% Coperto</span>
+                                    </div>
+                                    <span class="font-bold text-sm text-slate-800">Camera Doppia Standard</span>
+                                    <span class="text-xs font-semibold text-emerald-600 mt-3">Quota individuale: €0</span>
+                                </label>
+
+                                <label class="relative flex flex-col p-4 border-2 rounded-xl cursor-pointer bg-white shadow-sm hover:border-amber-300">
+                                    <div class="flex justify-between items-start mb-2">
+                                        <input type="radio" name="roomType" value="single" onchange="updateCalculations()" class="text-amber-600 focus:ring-amber-500 mt-1">
+                                        <span class="bg-amber-100 text-amber-800 text-[10px] font-bold px-2 py-0.5 rounded-full uppercase">Extra Personale</span>
+                                    </div>
+                                    <span class="font-bold text-sm text-slate-800">Camera Uso Singolo</span>
+                                    <span class="text-xs font-bold text-amber-600 mt-3">+ €50 (Totale 2 notti)</span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <div>
+                            <h3 class="text-sm font-bold text-slate-800 mb-3 flex items-center gap-2">
+                                <i class="fa-solid fa-sparkles text-amber-500"></i>
+                                4. Servizi Extra Facoltativi
+                            </h3>
+                            <div class="space-y-3">
+                                <label class="flex items-center justify-between p-3.5 bg-slate-50 rounded-xl border border-slate-200 cursor-pointer">
+                                    <div class="flex items-center space-x-3">
+                                        <input type="checkbox" id="extraSpa" onchange="updateCalculations()" class="rounded text-amber-600 h-4 w-4">
+                                        <div>
+                                            <div class="text-sm font-semibold text-slate-800">Ingresso SPA Wellness</div>
+                                            <div class="text-xs text-slate-500">Piscina riscaldata e percorso relax.</div>
+                                        </div>
+                                    </div>
+                                    <span class="text-sm font-bold text-slate-700">+ €30</span>
+                                </label>
+
+                                <label class="flex items-center justify-between p-3.5 bg-slate-50 rounded-xl border border-slate-200 cursor-pointer">
+                                    <div class="flex items-center space-x-3">
+                                        <input type="checkbox" id="extraGarage" onchange="updateCalculations()" class="rounded text-amber-600 h-4 w-4">
+                                        <div>
+                                            <div class="text-sm font-semibold text-slate-800">Posto Auto Garage Hotel</div>
+                                            <div class="text-xs text-slate-500">28€ al giorno (Totale 2 giorni).</div>
+                                        </div>
+                                    </div>
+                                    <span class="text-sm font-bold text-slate-700">+ €56</span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <button type="submit" id="submitBtn" class="w-full py-4 px-6 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold rounded-xl shadow-lg transition flex items-center justify-center gap-2 text-base">
+                            <i class="fa-solid fa-paper-plane text-lg"></i>
+                            <span>Invia Registrazione</span>
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <div class="lg:col-span-1">
+                <div class="bg-slate-900 text-white rounded-2xl p-6 shadow-xl sticky top-[100px] border border-slate-800">
+                    <div class="flex items-center justify-between pb-4 border-b border-slate-800 mb-4">
+                        <h3 class="text-base font-bold flex items-center gap-2">
+                            <i class="fa-solid fa-receipt text-emerald-400"></i>
+                            Resoconto Personale
+                        </h3>
+                    </div>
+
+                    <div class="space-y-3 mb-6">
+                        <div class="text-xs font-semibold text-emerald-400 uppercase tracking-wider">Compreso & Rimborsato</div>
+                        <div class="p-3 bg-slate-800/80 rounded-xl border border-slate-700/60 space-y-2 text-xs">
+                            <div class="flex justify-between items-center">
+                                <span class="text-slate-300">• Hotel 2 Notti + Pensione Completa</span>
+                                <span class="text-emerald-400 font-bold">Incluso (€0)</span>
+                            </div>
+                            <div class="flex justify-between items-center border-t border-slate-700/50 pt-2">
+                                <span class="text-slate-300">• Rimborso Viaggio Richiesto:</span>
+                                <span id="summaryTransportCost" class="text-emerald-400 font-bold">€0.00</span>
                             </div>
                         </div>
                     </div>
-                </div>
 
+                    <div class="border-t border-slate-800 my-4"></div>
+
+                    <div class="space-y-3 mb-6">
+                        <div class="text-xs font-semibold text-amber-400 uppercase tracking-wider">Extra Personali (A tuo carico)</div>
+                        <div id="calcBreakdown" class="p-3 bg-slate-800/80 rounded-xl border border-slate-700/60 space-y-2 text-xs">
+                            <div class="flex justify-between items-center text-slate-400">
+                                <span>Nessun extra selezionato</span>
+                                <span>€0.00</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-amber-500/10 border border-amber-500/20 rounded-xl p-4 text-center">
+                        <span class="text-xs text-amber-300 block mb-1">Totale da Saldare in Hotel</span>
+                        <span id="summaryExtraTotal" class="text-2xl font-black text-amber-400">€0.00</span>
+                    </div>
+                </div>
             </div>
+
         </div>
-
-        <!-- TAB DEDICATO ADMIN: ESTRAZIONE RIMBORSI TRASPORTO -->
-        <div id="content-transport_extract" class="tab-content hidden space-y-6">
-            <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
-                <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 pb-5 border-b border-slate-100">
-                    <div class="flex items-center space-x-3">
-                        <div class="p-3 bg-emerald-100 text-emerald-700 rounded-xl">
-                            <i class="fa-solid fa-file-invoice-dollar text-2xl"></i>
-                        </div>
-                        <div>
-                            <h2 class="text-lg font-bold text-slate-800">Prospetto Rimborsi Trasporto (Per Sponsor & Contabilità)</h2>
-                            <p class="text-xs text-slate-500">Estratto contabile dei costi inseriti direttamente da ciascun partecipante.</p>
-                        </div>
-                    </div>
-                    <!-- Quick Action Export Buttons -->
-                    <div class="flex flex-wrap gap-2">
-                        <button onclick="exportTransportCSV()" class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl flex items-center gap-2 shadow transition">
-                            <i class="fa-solid fa-file-excel"></i>
-                            <span>Scarica Excel / CSV Trasporti</span>
-                        </button>
-                        <button onclick="copyTransportDocSummary()" class="px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl flex items-center gap-2 shadow transition">
-                            <i class="fa-solid fa-copy"></i>
-                            <span>Copia Report per Sponsor</span>
-                        </button>
-                    </div>
-                </div>
-
-                <!-- Grand Total Reimbursement Highlight Box -->
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 my-6">
-                    <div class="p-5 bg-emerald-50 rounded-2xl border border-emerald-200">
-                        <div class="text-xs font-bold text-emerald-800 uppercase tracking-wider">Totale Rimborsi Richiesti</div>
-                        <div id="transportGrandTotal" class="text-3xl font-extrabold text-emerald-700 mt-1">€0,00</div>
-                        <div class="text-[11px] text-emerald-600 mt-1">Spesa complessiva da inoltrare allo sponsor</div>
-                    </div>
-
-                    <div class="p-5 bg-blue-50 rounded-2xl border border-blue-200">
-                        <div class="text-xs font-bold text-blue-800 uppercase tracking-wider">Richieste Registrate</div>
-                        <div id="transportRequestsCount" class="text-3xl font-extrabold text-blue-700 mt-1">0</div>
-                        <div class="text-[11px] text-blue-600 mt-1">Partecipanti con importo indicato</div>
-                    </div>
-
-                    <div class="p-5 bg-slate-50 rounded-2xl border border-slate-200">
-                        <div class="text-xs font-bold text-slate-600 uppercase tracking-wider">Costo Medio per Persona</div>
-                        <div id="transportAverageCost" class="text-3xl font-extrabold text-slate-800 mt-1">€0,00</div>
-                        <div class="text-[11px] text-slate-500 mt-1">Media calcolata sui partecipanti registrati</div>
-                    </div>
-                </div>
-
-                <!-- Clean Printable Table -->
-                <div class="overflow-x-auto rounded-xl border border-slate-200">
-                    <table class="w-full text-left text-xs sm:text-sm">
-                        <thead class="bg-slate-100 text-slate-700 uppercase font-bold text-[11px] border-b border-slate-200">
-                            <tr>
-                                <th class="p-3.5">Partecipante</th>
-                                <th class="p-3.5">Contatto</th>
-                                <th class="p-3.5">Mezzo Utilizzato</th>
-                                <th class="p-3.5">Dettagli / Tratta</th>
-                                <th class="p-3.5 text-right font-black">Importo da Rimborsare (€)</th>
-                            </tr>
-                        </thead>
-                        <tbody id="transportTableBody" class="divide-y divide-slate-100 bg-white">
-                            <!-- Dynamic transport rows -->
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-        </div>
-
-        <!-- TAB 3: TABELLONE CAMERE ED ASSEGNAZIONI -->
-        <div id="content-rooms" class="tab-content hidden space-y-6">
-            <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
-                <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6 pb-4 border-b border-slate-100">
-                    <div>
-                        <h2 class="text-lg font-bold text-slate-800">Mappa Visuale delle Camere Hotel Terminal Palace ****</h2>
-                        <p class="text-xs text-slate-500">Visualizza l'organizzazione dei posti letto e gli abbinamenti delle camere doppie o singole.</p>
-                    </div>
-                    <button onclick="autoAssignRooms()" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-semibold shadow flex items-center gap-2">
-                        <i class="fa-solid fa-wand-magic-sparkles"></i>
-                        <span>Genera Abbinamenti Automatici</span>
-                    </button>
-                </div>
-
-                <!-- Rooms Matrix Grid -->
-                <div id="roomsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                    <!-- Dynamic room cards rendered via JS -->
-                </div>
-            </div>
-        </div>
-
-        <!-- TAB 4: RIEPILOGO PARTECIPANTI & COSTI COMPLETI -->
-        <div id="content-admin" class="tab-content hidden space-y-6">
-            <!-- Key Metrics Cards -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-                <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
-                    <div class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Partecipanti Totali</div>
-                    <div id="statTotalCount" class="text-2xl font-bold text-slate-800 mt-1">0</div>
-                    <div class="text-xs text-emerald-600 mt-1 font-medium"><i class="fa-solid fa-check"></i> 100% Soggiorno Coperto</div>
-                </div>
-
-                <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
-                    <div class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Rimborsi Trasporto Totali</div>
-                    <div id="statTransportTotal" class="text-2xl font-bold text-emerald-600 mt-1">€0.00</div>
-                    <div class="text-xs text-emerald-700 mt-1 font-medium"><i class="fa-solid fa-hand-holding-dollar"></i> Coperto da Sponsor</div>
-                </div>
-
-                <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
-                    <div class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Camere Singole (Extra)</div>
-                    <div id="statSingleCount" class="text-2xl font-bold text-amber-600 mt-1">0</div>
-                    <div id="statSingleCost" class="text-xs text-slate-500 mt-1">Totale +€0 fuori budget</div>
-                </div>
-
-                <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
-                    <div class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Prenotazioni SPA</div>
-                    <div id="statSpaCount" class="text-2xl font-bold text-pink-600 mt-1">0</div>
-                    <div id="statSpaCost" class="text-xs text-slate-500 mt-1">Totale +€0 fuori budget</div>
-                </div>
-
-                <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
-                    <div class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Menu Speciali / Diete</div>
-                    <div id="statDietaryCount" class="text-2xl font-bold text-rose-600 mt-1">0</div>
-                    <div id="statDietaryList" class="text-xs text-slate-500 mt-1 truncate">Da comunicare all'hotel</div>
-                </div>
-            </div>
-
-            <!-- Participants Table -->
-            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-                <div class="p-5 border-b border-slate-100 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-                    <div>
-                        <h3 class="font-bold text-slate-800">Elenco Completo Partecipanti & Selezione Extra</h3>
-                        <p class="text-xs text-slate-500">Dettaglio quote individuali e preferenze trasmesse dagli utenti.</p>
-                    </div>
-                    <div class="flex flex-wrap gap-2">
-                        <button onclick="exportToGoogleSheets()" class="px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-lg flex items-center gap-1.5 shadow">
-                            <i class="fa-solid fa-file-csv"></i> Esporta Tutto in CSV/Excel
-                        </button>
-                        <button onclick="openWorkspaceModal()" class="px-3 py-2 bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold rounded-lg flex items-center gap-1.5 shadow">
-                            <i class="fa-brands fa-google-drive"></i> Configura Google Sheets
-                        </button>
-                        <button onclick="promptClearAllData()" class="px-3 py-2 bg-red-50 hover:bg-red-100 text-red-700 text-xs font-semibold rounded-lg flex items-center gap-1.5 border border-red-200">
-                            <i class="fa-solid fa-rotate-left"></i> Azzera
-                        </button>
-                    </div>
-                </div>
-
-                <div class="overflow-x-auto">
-                    <table class="w-full text-left text-xs sm:text-sm">
-                        <thead class="bg-slate-50 text-slate-600 uppercase font-semibold text-[11px] border-b border-slate-200">
-                            <tr>
-                                <th class="p-4">Partecipante</th>
-                                <th class="p-4">Tipologia Stanza</th>
-                                <th class="p-4">Stanza Assegnata</th>
-                                <th class="p-4">Intolleranze / Diete</th>
-                                <th class="p-4">Extra Personali</th>
-                                <th class="p-4">Trasporto</th>
-                                <th class="p-4 text-emerald-700 font-bold">Rimborso Trasporto</th>
-                                <th class="p-4 text-right">Extra Fuori Budget</th>
-                                <th class="p-4 text-center">Azioni</th>
-                            </tr>
-                        </thead>
-                        <tbody id="participantsTableBody" class="divide-y divide-slate-100">
-                            <!-- JS dynamic rows -->
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-        </div>
-
-        <!-- TAB 5: COORDINAMENTO TRASPORTI -->
-        <div id="content-carpool" class="tab-content hidden space-y-6">
-            <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
-                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 pb-4 border-b border-slate-100 mb-6">
-                    <div>
-                        <h2 class="text-lg font-bold text-slate-800">Coordinamento Auto & Passaggi Rimini</h2>
-                        <p class="text-xs text-slate-500">Organizza i viaggi di gruppo per ottimizzare le auto ed i costi rimborsati dallo sponsor.</p>
-                    </div>
-                    <span class="px-3 py-1 bg-emerald-100 text-emerald-800 font-bold text-xs rounded-full">Sponsor Trasporti Attivo 🎉</span>
-                </div>
-
-                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                    <!-- Drivers offering seats -->
-                    <div class="bg-blue-50/50 rounded-2xl p-5 border border-blue-100">
-                        <h3 class="font-bold text-blue-900 text-sm mb-3 flex items-center gap-2">
-                            <i class="fa-solid fa-car-side text-blue-600"></i>
-                            Offrono Passaggio in Auto
-                        </h3>
-                        <div id="carpoolDriversGrid" class="space-y-3">
-                            <!-- Rendered dynamically -->
-                        </div>
-                    </div>
-
-                    <!-- Passengers seeking seats -->
-                    <div class="bg-amber-50/50 rounded-2xl p-5 border border-amber-100">
-                        <h3 class="font-bold text-amber-900 text-sm mb-3 flex items-center gap-2">
-                            <i class="fa-solid fa-user-group text-amber-600"></i>
-                            Cercano Passaggio
-                        </h3>
-                        <div id="carpoolSeekersGrid" class="space-y-3">
-                            <!-- Rendered dynamically -->
-                        </div>
-                    </div>
-
-                    <!-- Public Transport / Autonomous -->
-                    <div class="bg-slate-50 rounded-2xl p-5 border border-slate-200">
-                        <h3 class="font-bold text-slate-800 text-sm mb-3 flex items-center gap-2">
-                            <i class="fa-solid fa-train text-slate-600"></i>
-                            Treno / Mezzi Autonomi
-                        </h3>
-                        <div id="carpoolPublicTransportGrid" class="space-y-3">
-                            <!-- Rendered dynamically -->
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- TAB 6: GOOGLE DRIVE EMBED & LIVE VIEW -->
-        <div id="content-drive" class="tab-content hidden space-y-6">
-            <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
-                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 pb-4 border-b border-slate-100 mb-6">
-                    <div class="flex items-center space-x-3">
-                        <div class="p-2.5 bg-emerald-100 text-emerald-700 rounded-xl">
-                            <i class="fa-brands fa-google-drive text-2xl"></i>
-                        </div>
-                        <div>
-                            <h2 class="text-lg font-bold text-slate-800">Vista Live Foglio Google Fogli</h2>
-                            <p class="text-xs text-slate-500">Visualizza ed ispeziona in tempo reale il Foglio Google sincronizzato.</p>
-                        </div>
-                    </div>
-                    <div class="flex gap-2">
-                        <button onclick="openWorkspaceModal()" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shadow flex items-center gap-2">
-                            <i class="fa-solid fa-gear"></i>
-                            <span>Configura Link Google Drive</span>
-                        </button>
-                    </div>
-                </div>
-
-                <div id="driveEmbedContainer" class="w-full h-[600px] bg-slate-50 border border-slate-200 rounded-2xl overflow-hidden flex flex-col items-center justify-center p-6 text-center space-y-4">
-                    <div class="w-16 h-16 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center text-2xl">
-                        <i class="fa-brands fa-google-drive"></i>
-                    </div>
-                    <div>
-                        <h3 class="font-bold text-base text-slate-800">Nessun Foglio Google Collegato</h3>
-                        <p class="text-xs text-slate-500 max-w-md mt-1">Collega il tuo Google Sheets inserendo l'URL Webhook nelle impostazioni.</p>
-                    </div>
-                    <button onclick="openWorkspaceModal()" class="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shadow">
-                        Collega Google Fogli Ora
-                    </button>
-                </div>
-            </div>
-        </div>
-
     </main>
 
-    <!-- Modal for Toast Messages -->
-    <div id="toastModal" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
-        <div class="bg-white rounded-2xl p-6 max-w-sm w-full shadow-2xl border border-slate-100 text-center space-y-4">
-            <div id="toastIcon" class="w-12 h-12 rounded-full bg-emerald-100 text-emerald-600 mx-auto flex items-center justify-center text-xl">
-                <i class="fa-solid fa-check"></i>
-            </div>
-            <h3 id="toastTitle" class="font-bold text-base text-slate-800">Operazione Completata</h3>
-            <p id="toastMessage" class="text-xs text-slate-500">I tuoi dati sono stati salvati correttamente.</p>
-            <button onclick="closeToast()" class="w-full py-2.5 bg-slate-800 text-white font-bold text-xs rounded-xl hover:bg-slate-900">Chiudi</button>
-        </div>
-    </div>
-
-    <!-- Share Modal for Real-Time Collaboration -->
-    <div id="shareModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
-        <div class="bg-white rounded-2xl p-6 max-w-md w-full shadow-2xl border border-slate-100 space-y-4">
-            <div class="flex justify-between items-center pb-3 border-b border-slate-100">
-                <div class="flex items-center space-x-2 text-blue-600">
-                    <i class="fa-solid fa-share-nodes text-xl"></i>
-                    <h3 class="font-bold text-base text-slate-800">Invia Link ai Partecipanti</h3>
-                </div>
-                <button onclick="closeShareModal()" class="text-slate-400 hover:text-slate-600">
-                    <i class="fa-solid fa-xmark text-lg"></i>
-                </button>
-            </div>
-            
-            <p class="text-xs text-slate-600 leading-relaxed">
-                Invia questo link ai tuoi colleghi (via WhatsApp, Email o Slack). Ognuno potrà compilare direttamente il proprio nome e la richiesta di rimborso trasporto.
-            </p>
-
-            <!-- Warning if inside preview/sandbox iframe -->
-            <div id="sandboxWarningBanner" class="hidden bg-amber-50 border border-amber-200 rounded-xl p-3 text-[11px] text-amber-900 space-y-1">
-                <div class="font-bold flex items-center gap-1 text-amber-800">
-                    <i class="fa-solid fa-triangle-exclamation text-amber-600"></i>
-                    <span>Sei in modalità Anteprima / Sandbox</span>
-                </div>
-                <p class="text-slate-600">
-                    L'URL dell'anteprima temporanea non è accessibile direttamente da altri dispositivi. Se hai pubblicato la pagina sul tuo server/hosting, incolla qui il tuo link pubblico:
-                </p>
-            </div>
-
-            <div class="bg-slate-50 p-3 rounded-xl border border-slate-200 space-y-2">
-                <label class="block text-[11px] font-bold text-slate-600 uppercase">URL del Modulo da Condividere</label>
-                <div class="flex items-center gap-2">
-                    <input type="text" id="shareUrlInput" oninput="handleShareUrlChange()" class="bg-white text-xs text-slate-800 px-3 py-2 rounded-lg border border-slate-300 w-full focus:ring-2 focus:ring-blue-500 font-mono select-all">
-                    <button onclick="copyShareUrl()" class="px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-bold whitespace-nowrap flex items-center gap-1 shadow">
-                        <i class="fa-solid fa-copy"></i> Copia
-                    </button>
-                </div>
-            </div>
-
-            <!-- Quick Share Action Buttons -->
-            <div class="grid grid-cols-2 gap-2">
-                <button onclick="shareOnWhatsApp()" class="px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow">
-                    <i class="fa-brands fa-whatsapp text-sm"></i>
-                    <span>Invia su WhatsApp</span>
-                </button>
-                <button onclick="shareViaEmail()" class="px-3 py-2 bg-slate-700 hover:bg-slate-800 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow">
-                    <i class="fa-solid fa-envelope text-sm"></i>
-                    <span>Invia via Email</span>
-                </button>
-            </div>
-
-            <!-- Dynamic QR Code Preview -->
-            <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 flex items-center space-x-3">
-                <img id="shareQrCodeImg" src="" alt="QR Code" class="w-20 h-20 bg-white p-1 rounded-lg border border-slate-200 shrink-0">
-                <div class="text-[11px] text-slate-600">
-                    <strong class="block text-slate-800 font-bold mb-0.5">Codice QR Inquadrabile:</strong>
-                    I colleghi possono inquadrare questo QR Code direttamente dallo schermo con la fotocamera dello smartphone per aprire la scheda di compilazione.
-                </div>
-            </div>
-
-            <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3 text-[11px] text-emerald-800 flex gap-2">
-                <i class="fa-solid fa-bolt text-emerald-600 text-sm shrink-0 mt-0.5"></i>
-                <div>
-                    <strong>Sincronizzazione Cloud Attiva:</strong> Non appena un partecipante compila il modulo, le sue risposte appaiono subito nel tuo pannello amministratore!
-                </div>
-            </div>
-
-            <div class="pt-2 flex justify-end">
-                <button onclick="closeShareModal()" class="px-4 py-2 bg-slate-800 text-white text-xs font-bold rounded-xl hover:bg-slate-900">Chiudi</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- GOOGLE WORKSPACE & SHEETS INTEGRATION MODAL -->
-    <div id="workspaceModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
-        <div class="bg-white rounded-2xl max-w-2xl w-full shadow-2xl border border-slate-100 flex flex-col max-h-[90vh] overflow-hidden">
-            <!-- Modal Header -->
-            <div class="p-5 border-b border-slate-100 flex justify-between items-center bg-slate-900 text-white">
-                <div class="flex items-center space-x-3">
-                    <div class="p-2 bg-emerald-500/20 text-emerald-400 rounded-lg">
-                        <i class="fa-brands fa-google-drive text-xl"></i>
-                    </div>
-                    <div>
-                        <h3 class="font-bold text-base">Integrazione Google Sheets Webhook</h3>
-                        <p class="text-xs text-slate-400">Salva in automatico ogni risposta inviata dagli utenti sul tuo Google Fogli</p>
-                    </div>
-                </div>
-                <button onclick="closeWorkspaceModal()" class="text-slate-400 hover:text-white transition">
-                    <i class="fa-solid fa-xmark text-lg"></i>
-                </button>
-            </div>
-
-            <!-- Modal Content -->
-            <div class="p-6 overflow-y-auto space-y-6 text-xs sm:text-sm text-slate-700">
-
-                <div class="bg-emerald-50/60 p-4 rounded-xl border border-emerald-200 space-y-3">
-                    <h4 class="font-bold text-emerald-900 text-xs uppercase tracking-wider">
-                        Collegamento Webhook Google Apps Script
-                    </h4>
-                    <div>
-                        <label class="block font-semibold text-slate-700 mb-1 text-xs">URL Webhook Google Apps Script:</label>
-                        <input type="url" id="googleWebhookUrl" placeholder="https://script.google.com/macros/s/.../exec" oninput="saveDriveSettings()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 font-mono text-xs focus:ring-2 focus:ring-emerald-500 bg-white">
-                    </div>
-                </div>
-
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <button onclick="exportTransportCSV()" class="p-4 border-2 border-emerald-200 bg-emerald-50/40 hover:bg-emerald-100/60 rounded-xl text-left transition flex items-start gap-3">
-                        <i class="fa-solid fa-file-excel text-emerald-600 text-2xl mt-1"></i>
-                        <div>
-                            <div class="font-bold text-slate-800">Scarica Excel Rimborsi Trasporti</div>
-                            <div class="text-[11px] text-slate-500 mt-0.5">Esporta un file CSV/Excel contenente solo i rimborsi richiesti.</div>
-                        </div>
-                    </button>
-
-                    <button onclick="exportToGoogleSheets()" class="p-4 border-2 border-blue-200 bg-blue-50/40 hover:bg-blue-100/60 rounded-xl text-left transition flex items-start gap-3">
-                        <i class="fa-solid fa-file-csv text-blue-600 text-2xl mt-1"></i>
-                        <div>
-                            <div class="font-bold text-slate-800">Scarica CSV Tutti i Dati</div>
-                            <div class="text-[11px] text-slate-500 mt-0.5">Esporta la tabella completa di camere, extra e partecipazioni.</div>
-                        </div>
-                    </button>
-                </div>
-
-            </div>
-
-            <div class="p-4 bg-slate-50 border-t border-slate-100 flex justify-end">
-                <button onclick="closeWorkspaceModal()" class="px-5 py-2.5 bg-slate-800 text-white font-bold rounded-xl hover:bg-slate-900 text-xs transition">Chiudi</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- Firebase SDK for Persistent Real-time Data -->
-    <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { getFirestore, collection, doc, setDoc, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
-
-        const appId = typeof __app_id !== 'undefined' ? __app_id : 'rimini-weekend-2026';
-        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
-        const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
-
-        window.db = null;
-        window.participantsCollectionRef = null;
-
-        async function initFirebase() {
-            if (!firebaseConfig) return;
-
-            try {
-                const app = initializeApp(firebaseConfig);
-                const auth = getAuth(app);
-                
-                if (initialAuthToken) {
-                    await signInWithCustomToken(auth, initialAuthToken);
-                } else {
-                    await signInAnonymously(auth);
-                }
-
-                window.db = getFirestore(app);
-                window.participantsCollectionRef = collection(window.db, 'artifacts', appId, 'public', 'data', 'participants');
-
-                // Real-time listener across all connected devices
-                onSnapshot(window.participantsCollectionRef, (snapshot) => {
-                    const loaded = [];
-                    snapshot.forEach(docSnap => {
-                        loaded.push({ id: docSnap.id, ...docSnap.data() });
-                    });
-                    
-                    if (loaded.length > 0) {
-                        window.participants = loaded;
-                    }
-
-                    if (typeof updateCalculations === 'function') updateCalculations();
-                    if (typeof updateHeaderTotals === 'function') updateHeaderTotals();
-                    if (typeof renderAdminTable === 'function') renderAdminTable();
-                    if (typeof renderTransportExtractTable === 'function') renderTransportExtractTable();
-                    if (typeof renderRoomsMatrix === 'function') renderRoomsMatrix();
-                    if (typeof renderCarpoolSection === 'function') renderCarpoolSection();
-                });
-
-            } catch (err) {
-                console.error("Firebase error:", err);
-            }
-        }
-
-        window.saveParticipantToCloud = async function(participant) {
-            if (window.db && window.participantsCollectionRef) {
-                try {
-                    const docRef = doc(window.db, 'artifacts', appId, 'public', 'data', 'participants', participant.id);
-                    await setDoc(docRef, participant);
-                } catch (e) {
-                    console.error("Error saving to cloud:", e);
-                }
-            }
-        };
-
-        window.deleteParticipantFromCloud = async function(participantId) {
-            if (window.db && window.participantsCollectionRef) {
-                try {
-                    const docRef = doc(window.db, 'artifacts', appId, 'public', 'data', 'participants', participantId);
-                    await deleteDoc(docRef);
-                } catch (e) {
-                    console.error("Error deleting from cloud:", e);
-                }
-            }
-        };
-
-        window.addEventListener('DOMContentLoaded', initFirebase);
-    </script>
-
-    <!-- Main JavaScript Logic -->
     <script>
-        // Initial state & role
-        let currentRole = 'participant'; // 'participant' or 'admin'
-
-        let participants = [
-            {
-                id: '1',
-                name: 'Mario Rossi',
-                contact: 'mario.rossi@email.com',
-                roomType: 'double',
-                roommatePref: 'Giuseppe Bianchi',
-                dietary: 'Nessuna',
-                spa: true,
-                garage: false,
-                transport: 'auto_offro',
-                transportCost: 35.0,
-                transportNotes: 'Auto 5 posti da Bologna',
-                totalExtra: 30,
-                assignedRoom: 'Stanza 101'
-            },
-            {
-                id: '2',
-                name: 'Giuseppe Bianchi',
-                contact: '3381234567',
-                roomType: 'double',
-                roommatePref: 'Mario Rossi',
-                dietary: 'Intolleranza Lattosio',
-                spa: false,
-                garage: true,
-                transport: 'auto_cerco',
-                transportCost: 0,
-                transportNotes: 'In auto con Mario Rossi',
-                totalExtra: 56,
-                assignedRoom: 'Stanza 101'
-            },
-            {
-                id: '3',
-                name: 'Elena Verdi',
-                contact: 'elena.verdi@email.com',
-                roomType: 'single',
-                roommatePref: '',
-                dietary: 'Celiachia (Senza Glutine)',
-                spa: false,
-                garage: false,
-                transport: 'treno',
-                transportCost: 48.50,
-                transportNotes: 'Frecciarossa Milano-Rimini A/R',
-                totalExtra: 50,
-                assignedRoom: 'Singola 201'
-            }
-        ];
-
-        // Role Switcher: Participant vs Admin
-        function setUserRole(role) {
-            currentRole = role;
-            const btnPart = document.getElementById('btnRoleParticipant');
-            const btnAdmin = document.getElementById('btnRoleAdmin');
-            const roleBadge = document.getElementById('currentRoleBadge');
-            const adminElements = document.querySelectorAll('.admin-only');
-
-            if (role === 'admin') {
-                btnAdmin.className = "px-3 py-1.5 rounded-lg font-bold transition bg-indigo-600 text-white shadow";
-                btnPart.className = "px-3 py-1.5 rounded-lg font-bold transition text-slate-400 hover:text-white";
-                roleBadge.innerText = "Modalità Amministratore";
-                roleBadge.className = "bg-indigo-500/20 text-indigo-300 text-[10px] font-bold px-2 py-0.5 rounded-full border border-indigo-500/30";
-                
-                adminElements.forEach(el => el.classList.remove('hidden'));
-                switchTab('transport_extract'); // Jump straight to transport extraction
-            } else {
-                btnPart.className = "px-3 py-1.5 rounded-lg font-bold transition bg-blue-600 text-white shadow";
-                btnAdmin.className = "px-3 py-1.5 rounded-lg font-bold transition text-slate-400 hover:text-white";
-                roleBadge.innerText = "Vista Partecipante";
-                roleBadge.className = "bg-emerald-500/20 text-emerald-300 text-[10px] font-bold px-2 py-0.5 rounded-full border border-emerald-500/30";
-
-                adminElements.forEach(el => el.classList.add('hidden'));
-                switchTab('booking');
-            }
-        }
-
-        // Tab Navigation
-        function switchTab(tabId) {
-            const contents = document.querySelectorAll('.tab-content');
-            contents.forEach(c => c.classList.add('hidden'));
-
-            const buttons = document.querySelectorAll('nav button');
-            buttons.forEach(b => {
-                b.classList.remove('tab-active');
-                b.classList.add('border-transparent', 'text-slate-500');
-            });
-
-            const targetContent = document.getElementById(`content-${tabId}`);
-            if (targetContent) targetContent.classList.remove('hidden');
-
-            const targetTab = document.getElementById(`tab-${tabId}`);
-            if (targetTab) {
-                targetTab.classList.add('tab-active');
-                targetTab.classList.remove('border-transparent', 'text-slate-500');
-            }
-
-            if (tabId === 'rooms') renderRoomsMatrix();
-            if (tabId === 'admin') renderAdminTable();
-            if (tabId === 'transport_extract') renderTransportExtractTable();
-            if (tabId === 'carpool') renderCarpoolSection();
-            if (tabId === 'drive') renderDriveEmbed();
-        }
-
-        // Real-time calculation on form selection
         function updateCalculations() {
-            const roomTypeRadio = document.querySelector('input[name="roomType"]:checked');
-            const roomType = roomTypeRadio ? roomTypeRadio.value : 'double';
-            const spa = document.getElementById('extraSpa') ? document.getElementById('extraSpa').checked : false;
-            const garage = document.getElementById('extraGarage') ? document.getElementById('extraGarage').checked : false;
-            const transportCostInput = document.getElementById('transportCost');
-            const transportCostVal = transportCostInput ? (parseFloat(transportCostInput.value) || 0) : 0;
+            const transportCost = parseFloat(document.getElementById('transportCost').value) || 0;
+            const isSingle = document.querySelector('input[name="roomType"]:checked')?.value === 'single';
+            const extraSpa = document.getElementById('extraSpa').checked;
+            const extraGarage = document.getElementById('extraGarage').checked;
 
-            const roommateSection = document.getElementById('roommateSection');
-            if (roommateSection) {
-                if (roomType === 'double') {
-                    roommateSection.classList.remove('hidden');
-                } else {
-                    roommateSection.classList.add('hidden');
-                }
-            }
+            document.getElementById('summaryTransportCost').innerText = `€${transportCost.toFixed(2)}`;
 
+            let extraTotal = 0;
             let breakdownHtml = '';
-            let totalExtra = 0;
 
-            if (roomType === 'single') {
-                totalExtra += 50;
-                breakdownHtml += `
-                    <div class="flex justify-between items-center text-amber-300">
-                        <span>• Supplemento Camera Singola (2gg)</span>
-                        <span class="font-bold">+€50,00</span>
-                    </div>`;
+            if (isSingle) {
+                extraTotal += 50;
+                breakdownHtml += `<div class="flex justify-between items-center"><span class="text-slate-300">• Singola Upgrade (2 gg)</span><span class="text-amber-400 font-bold">€50.00</span></div>`;
+            }
+            if (extraSpa) {
+                extraTotal += 30;
+                breakdownHtml += `<div class="flex justify-between items-center"><span class="text-slate-300">• Ingresso SPA</span><span class="text-amber-400 font-bold">€30.00</span></div>`;
+            }
+            if (extraGarage) {
+                extraTotal += 56;
+                breakdownHtml += `<div class="flex justify-between items-center"><span class="text-slate-300">• Garage (2 gg)</span><span class="text-amber-400 font-bold">€56.00</span></div>`;
             }
 
-            if (spa) {
-                totalExtra += 30;
-                breakdownHtml += `
-                    <div class="flex justify-between items-center text-pink-300">
-                        <span>• Ingresso SPA Wellness Kit</span>
-                        <span class="font-bold">+€30,00</span>
-                    </div>`;
+            if (breakdownHtml === '') {
+                breakdownHtml = `<div class="flex justify-between items-center text-slate-400"><span>Nessun extra selezionato</span><span>€0.00</span></div>`;
             }
 
-            if (garage) {
-                totalExtra += 56;
-                breakdownHtml += `
-                    <div class="flex justify-between items-center text-blue-300">
-                        <span>• Posto Auto Garage Hotel (2gg)</span>
-                        <span class="font-bold">+€56,00</span>
-                    </div>`;
-            }
-
-            if (totalExtra === 0) {
-                breakdownHtml = `<div class="text-slate-400 italic">Nessun extra a tuo carico.</div>`;
-            }
-
-            const breakdownEl = document.getElementById('calcBreakdown');
-            const totalEl = document.getElementById('calcTotal');
-            const summaryTransportCost = document.getElementById('summaryTransportCost');
-
-            if (breakdownEl) breakdownEl.innerHTML = breakdownHtml;
-            if (totalEl) totalEl.innerText = `€${totalExtra.toFixed(2)}`;
-            if (summaryTransportCost) summaryTransportCost.innerText = `€${transportCostVal.toFixed(2)}`;
+            document.getElementById('calcBreakdown').innerHTML = breakdownHtml;
+            document.getElementById('summaryExtraTotal').innerText = `€${extraTotal.toFixed(2)}`;
         }
 
-        // Handle participant self-submission
-        function handleFormSubmit(event) {
+        async function handleFormSubmit(event) {
             event.preventDefault();
 
-            const formElement = event.target;
-            const name = document.getElementById('participantName').value.trim();
-            const contact = document.getElementById('participantContact').value.trim();
-            const roomType = document.querySelector('input[name="roomType"]:checked').value;
-            const roommatePref = document.getElementById('roommatePreference').value.trim();
-            
-            const dietaryOption = document.getElementById('dietaryOption') ? document.getElementById('dietaryOption').value : 'Nessuna';
-            const dietaryNotes = document.getElementById('dietaryNotes') ? document.getElementById('dietaryNotes').value.trim() : '';
-            
-            let dietaryText = dietaryOption;
-            if (dietaryNotes) {
-                dietaryText = dietaryOption === 'Nessuna' ? dietaryNotes : `${dietaryOption} (${dietaryNotes})`;
-            }
+            const submitBtn = document.getElementById('submitBtn');
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin text-lg"></i> <span>Invio in corso...</span>`;
 
-            const spa = document.getElementById('extraSpa').checked;
-            const garage = document.getElementById('extraGarage').checked;
-            const transport = document.getElementById('transportOption').value;
-            const transportCost = parseFloat(document.getElementById('transportCost').value) || 0;
-            const transportNotes = document.getElementById('transportNotes') ? document.getElementById('transportNotes').value.trim() : '';
+            const form = event.target;
+            const formData = new FormData(form);
 
-            let totalExtra = 0;
-            if (roomType === 'single') totalExtra += 50;
-            if (spa) totalExtra += 30;
-            if (garage) totalExtra += 56;
+            const isSingle = document.querySelector('input[name="roomType"]:checked')?.value === 'single';
+            const extraSpa = document.getElementById('extraSpa').checked;
+            const extraGarage = document.getElementById('extraGarage').checked;
+            let extraTotal = (isSingle ? 50 : 0) + (extraSpa ? 30 : 0) + (extraGarage ? 56 : 0);
+            let extrasList = [isSingle ? 'Singola' : '', extraSpa ? 'SPA' : '', extraGarage ? 'Garage' : ''].filter(Boolean).join(', ') || 'Nessuno';
 
-            let newParticipant = {
-                id: Date.now().toString(),
-                name,
-                contact,
-                roomType,
-                roommatePref: roomType === 'double' ? roommatePref : '',
-                dietary: dietaryText,
-                spa,
-                garage,
-                transport,
-                transportCost,
-                transportNotes,
-                totalExtra,
-                assignedRoom: 'Non Assegnata'
-            };
-
-            const formData = new FormData(formElement);
-            formData.append('totale_extra_eur', totalExtra.toFixed(2));
-
-            fetch('/', {
-                method: 'POST',
-                headers: { "Content-Type": "application/x-www-form-urlencoded" },
-                body: new URLSearchParams(formData).toString()
-            }).then(() => {
-                console.log('Modulo inviato con successo a Netlify Forms!');
-            }).catch((error) => {
-                console.warn('Invio Netlify Forms fallito (normale se in anteprima locale):', error);
-            });
-
-            const existingIdx = participants.findIndex(p => p.name.toLowerCase() === name.toLowerCase());
-            if (existingIdx >= 0) {
-                newParticipant.id = participants[existingIdx].id;
-                newParticipant.assignedRoom = participants[existingIdx].assignedRoom || 'Non Assegnata';
-                participants[existingIdx] = newParticipant;
-                showToast("Risposta Aggiornata!", `Grazie ${name}, le tue preferenze ed il rimborso trasporto (€${transportCost.toFixed(2)}) sono stati registrati.`);
-            } else {
-                participants.push(newParticipant);
-                showToast("Registrazione Inviata!", `Grazie ${name}! Le tue scelte ed i €${transportCost.toFixed(2)} di trasporto sono stati registrati per l'amministratore.`);
-            }
-
-            if (typeof window.saveParticipantToCloud === 'function') {
-                window.saveParticipantToCloud(newParticipant);
-            }
-
-            autoPushToGoogleDrive();
-
-            formElement.reset();
-            updateCalculations();
-            updateHeaderTotals();
-            renderAdminTable();
-            renderTransportExtractTable();
-            renderRoomsMatrix();
-            renderCarpoolSection();
-        }
-
-        // Render Transport Reimbursement Extract Table
-        function renderTransportExtractTable() {
-            const tbody = document.getElementById('transportTableBody');
-            if (!tbody) return;
-
-            let grandTotal = 0;
-            let countWithCost = 0;
-
-            if (participants.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="5" class="p-6 text-center text-slate-400 italic">Nessun partecipante ha ancora inserito richieste di trasporto.</td></tr>`;
-            } else {
-                let html = '';
-                participants.forEach(p => {
-                    const cost = p.transportCost || 0;
-                    grandTotal += cost;
-                    if (cost > 0) countWithCost++;
-
-                    let transportModeText = 'Non specificato';
-                    if (p.transport === 'auto_offro') transportModeText = '🚗 Auto propria (Offre posti)';
-                    if (p.transport === 'auto_cerco') transportModeText = '🔍 In cerca di passaggio';
-                    if (p.transport === 'treno') transportModeText = '🚆 Treno / Bus di linea';
-                    if (p.transport === 'autonomo') transportModeText = '👤 Auto propria (Singolo)';
-
-                    html += `
-                        <tr class="hover:bg-slate-50 transition">
-                            <td class="p-3.5 font-bold text-slate-800">${p.name}</td>
-                            <td class="p-3.5 text-slate-500">${p.contact || '-'}</td>
-                            <td class="p-3.5 font-medium text-slate-700">${transportModeText}</td>
-                            <td class="p-3.5 text-slate-600 italic">${p.transportNotes || 'Nessuna nota'}</td>
-                            <td class="p-3.5 text-right font-black text-emerald-600 text-base">€${cost.toFixed(2)}</td>
-                        </tr>
-                    `;
-                });
-                tbody.innerHTML = html;
-            }
-
-            const grandTotalEl = document.getElementById('transportGrandTotal');
-            const countEl = document.getElementById('transportRequestsCount');
-            const avgEl = document.getElementById('transportAverageCost');
-
-            if (grandTotalEl) grandTotalEl.innerText = `€${grandTotal.toFixed(2)}`;
-            if (countEl) countEl.innerText = countWithCost;
-            
-            const avg = participants.length > 0 ? (grandTotal / participants.length) : 0;
-            if (avgEl) avgEl.innerText = `€${avg.toFixed(2)}`;
-        }
-
-        // Export specifically transport reimbursement details to CSV/Excel
-        function exportTransportCSV() {
-            let csv = "\uFEFFPartecipante,Contatto,Mezzo di Trasporto,Dettagli Tratta,Importo Rimborso Richiesto (EUR)\n";
-            let total = 0;
-            participants.forEach(p => {
-                const cost = p.transportCost || 0;
-                total += cost;
-                let mode = p.transport || 'N/A';
-                csv += `"${p.name}","${p.contact || ''}","${mode}","${p.transportNotes || ''}","${cost.toFixed(2)}"\n`;
-            });
-            csv += `\n"TOTALE GENERALE RIMBORSI TRASPORTO","","","","${total.toFixed(2)}"\n`;
-
-            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = `Prospetto_Rimborsi_Trasporto_Rimini_2026.csv`;
-            a.click();
-            URL.revokeObjectURL(url);
-            showToast("Excel Scaricato!", "Il prospetto rimborsi trasporto è stato scaricato.");
-        }
-
-        // Copy formatted Transport Summary for Sponsor / Docs
-        function copyTransportDocSummary() {
-            let total = participants.reduce((sum, p) => sum + (p.transportCost || 0), 0);
-            let text = `PROSPETTO RIMBORSI TRASPORTO - WEEKEND RIMINI 2026\n`;
-            text += `==================================================\n`;
-            text += `Totale generale da rimborsare dallo Sponsor: €${total.toFixed(2)}\n`;
-            text += `Numero partecipanti registrati: ${participants.length}\n\n`;
-            text += `DETTAGLIO PER PARTECIPANTE:\n`;
-            
-            participants.forEach((p, i) => {
-                text += `${i+1}. ${p.name} (${p.contact || 'No contatto'}) - Modalità: ${p.transport} - Tratta: ${p.transportNotes || 'Standard'} -> RIMBORSO: €${(p.transportCost || 0).toFixed(2)}\n`;
-            });
-
-            const temp = document.createElement('textarea');
-            temp.value = text;
-            document.body.appendChild(temp);
-            temp.select();
-            document.execCommand('copy');
-            document.body.removeChild(temp);
-            showToast("Report Copiato!", "Incollalo nella tua mail o documento per lo Sponsor.");
-        }
-
-        // Dashboard Header Stats
-        function updateHeaderTotals() {
-            const totalParticipants = participants.length;
-            const singleCount = participants.filter(p => p.roomType === 'single').length;
-            const singleTotalCost = singleCount * 50;
-
-            const spaCount = participants.filter(p => p.spa).length;
-            const spaTotalCost = spaCount * 30;
-
-            const garageCount = participants.filter(p => p.garage).length;
-            const garageTotalCost = garageCount * 56;
-
-            const dietaryCount = participants.filter(p => p.dietary && p.dietary !== 'Nessuna').length;
-            const transportTotal = participants.reduce((sum, p) => sum + (p.transportCost || 0), 0);
-
-            const statTotalCount = document.getElementById('statTotalCount');
-            if (statTotalCount) statTotalCount.innerText = totalParticipants;
-
-            const statSingleCount = document.getElementById('statSingleCount');
-            if (statSingleCount) statSingleCount.innerText = singleCount;
-
-            const statSingleCost = document.getElementById('statSingleCost');
-            if (statSingleCost) statSingleCost.innerText = `Totale +€${singleTotalCost} fuori budget`;
-
-            const statSpaCount = document.getElementById('statSpaCount');
-            if (statSpaCount) statSpaCount.innerText = spaCount;
-
-            const statSpaCost = document.getElementById('statSpaCost');
-            if (statSpaCost) statSpaCost.innerText = `Totale +€${spaTotalCost} fuori budget`;
-
-            const statDietaryCount = document.getElementById('statDietaryCount');
-            if (statDietaryCount) statDietaryCount.innerText = dietaryCount;
-
-            const statDietaryList = document.getElementById('statDietaryList');
-            if (statDietaryList) {
-                statDietaryList.innerText = dietaryCount > 0 ? `${dietaryCount} menu personalizzati` : 'Nessun menu speciale';
-            }
-
-            const statTransportTotal = document.getElementById('statTransportTotal');
-            if (statTransportTotal) statTransportTotal.innerText = `€${transportTotal.toFixed(2)}`;
-        }
-
-        // Render Full Admin Table
-        function renderAdminTable() {
-            const tbody = document.getElementById('participantsTableBody');
-            if (!tbody) return;
-
-            if (participants.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="9" class="p-6 text-center text-slate-400 italic">Nessun partecipante registrato.</td></tr>`;
-                return;
-            }
-
-            let html = '';
-            participants.forEach(p => {
-                const roomBadge = p.roomType === 'single'
-                    ? `<span class="bg-amber-100 text-amber-800 text-[11px] font-bold px-2.5 py-1 rounded-full uppercase">Singola (+€50)</span>`
-                    : `<span class="bg-emerald-100 text-emerald-800 text-[11px] font-bold px-2.5 py-1 rounded-full uppercase">Doppia (In Budget)</span>`;
-
-                let extrasBadges = [];
-                if (p.spa) extrasBadges.push(`<span class="bg-pink-100 text-pink-700 text-[10px] font-bold px-2 py-0.5 rounded">SPA €30</span>`);
-                if (p.garage) extrasBadges.push(`<span class="bg-blue-100 text-blue-700 text-[10px] font-bold px-2 py-0.5 rounded">Garage €56</span>`);
-                const extrasHtml = extrasBadges.length > 0 ? extrasBadges.join(' ') : `<span class="text-slate-400 italic">Nessuno</span>`;
-
-                const dietaryBadge = (p.dietary && p.dietary !== 'Nessuna')
-                    ? `<span class="bg-rose-100 text-rose-800 text-[11px] font-bold px-2.5 py-1 rounded-lg flex items-center gap-1 w-fit"><i class="fa-solid fa-utensils text-[10px]"></i> ${p.dietary}</span>`
-                    : `<span class="text-slate-400 italic">Standard</span>`;
-
-                html += `
-                    <tr class="hover:bg-slate-50 transition">
-                        <td class="p-4">
-                            <div class="font-bold text-slate-800">${p.name}</div>
-                            <div class="text-slate-400 text-xs">${p.contact || 'Nessun contatto'}</div>
-                        </td>
-                        <td class="p-4">${roomBadge}</td>
-                        <td class="p-4">
-                            <div class="font-semibold text-slate-700">${p.assignedRoom || 'Non Assegnata'}</div>
-                        </td>
-                        <td class="p-4">${dietaryBadge}</td>
-                        <td class="p-4">${extrasHtml}</td>
-                        <td class="p-4 text-xs font-medium text-slate-700">${p.transport || '-'}</td>
-                        <td class="p-4 font-bold text-emerald-600 text-sm">€${(p.transportCost || 0).toFixed(2)}</td>
-                        <td class="p-4 text-right font-extrabold text-amber-600">€${(p.totalExtra || 0).toFixed(2)}</td>
-                        <td class="p-4 text-center">
-                            <button onclick="removeParticipant('${p.id}')" class="p-2 text-slate-400 hover:text-red-600 transition" title="Elimina">
-                                <i class="fa-solid fa-trash-can"></i>
-                            </button>
-                        </td>
-                    </tr>
-                `;
-            });
-
-            tbody.innerHTML = html;
-        }
-
-        // Room Grid Matrix
-        function renderRoomsMatrix() {
-            const grid = document.getElementById('roomsGrid');
-            if (!grid) return;
-
-            let roomsMap = {};
-            participants.forEach(p => {
-                const room = p.assignedRoom || 'Non Assegnata';
-                if (!roomsMap[room]) roomsMap[room] = [];
-                roomsMap[room].push(p);
-            });
-
-            let html = '';
-            for (let roomName in roomsMap) {
-                const occupants = roomsMap[roomName];
-                const isSingle = occupants.some(o => o.roomType === 'single');
-
-                html += `
-                    <div class="p-5 rounded-2xl border-2 ${isSingle ? 'border-amber-200 bg-amber-50/20' : 'border-indigo-100 bg-white'} shadow-sm space-y-3">
-                        <div class="flex justify-between items-center pb-2 border-b border-slate-100">
-                            <h4 class="font-bold text-slate-800 flex items-center gap-2">
-                                <i class="fa-solid ${isSingle ? 'fa-user text-amber-500' : 'fa-bed text-indigo-600'}"></i>
-                                ${roomName}
-                            </h4>
-                            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${isSingle ? 'bg-amber-100 text-amber-800' : 'bg-indigo-100 text-indigo-800'}">
-                                ${isSingle ? 'Uso Singolo' : 'Camera Doppia'}
-                            </span>
-                        </div>
-
-                        <div class="space-y-2">
-                            ${occupants.map(occ => `
-                                <div class="p-2.5 bg-slate-50 rounded-xl border border-slate-200 flex justify-between items-center text-xs">
-                                    <div>
-                                        <div class="font-bold text-slate-800">${occ.name}</div>
-                                        <div class="text-[10px] text-emerald-600 font-semibold">Rimborso Trasporto: €${(occ.transportCost || 0).toFixed(2)}</div>
-                                    </div>
-                                    <span class="text-amber-600 font-bold">+€${occ.totalExtra}</span>
-                                </div>
-                            `).join('')}
-                        </div>
-                    </div>
-                `;
-            }
-
-            grid.innerHTML = html;
-        }
-
-        function autoAssignRooms() {
-            let roomNumber = 101;
-            let unassignedDoubles = [];
-
-            participants.forEach(p => {
-                if (p.roomType === 'single') {
-                    p.assignedRoom = `Singola ${roomNumber}`;
-                    roomNumber++;
-                } else {
-                    unassignedDoubles.push(p);
-                }
-            });
-
-            for (let i = 0; i < unassignedDoubles.length; i += 2) {
-                const roomName = `Stanza ${roomNumber} (Doppia)`;
-                unassignedDoubles[i].assignedRoom = roomName;
-                if (i + 1 < unassignedDoubles.length) {
-                    unassignedDoubles[i + 1].assignedRoom = roomName;
-                }
-                roomNumber++;
-            }
-
-            participants.forEach(p => {
-                if (typeof window.saveParticipantToCloud === 'function') {
-                    window.saveParticipantToCloud(p);
-                }
-            });
-
-            autoPushToGoogleDrive();
-            renderRoomsMatrix();
-            renderAdminTable();
-            showToast("Stanze Assegnate!", "Gli abbinamenti sono stati generati.");
-        }
-
-        function renderCarpoolSection() {
-            const driversGrid = document.getElementById('carpoolDriversGrid');
-            const seekersGrid = document.getElementById('carpoolSeekersGrid');
-            const publicGrid = document.getElementById('carpoolPublicTransportGrid');
-
-            if (!driversGrid || !seekersGrid || !publicGrid) return;
-
-            const drivers = participants.filter(p => p.transport === 'auto_offro');
-            const seekers = participants.filter(p => p.transport === 'auto_cerco');
-            const publicTrans = participants.filter(p => p.transport === 'treno' || p.transport === 'autonomo');
-
-            driversGrid.innerHTML = drivers.length === 0
-                ? `<div class="text-xs text-slate-400 italic">Nessun autista registrato.</div>`
-                : drivers.map(d => `
-                    <div class="p-3 bg-white rounded-xl border border-blue-200 text-xs shadow-sm">
-                        <div class="font-bold text-slate-800">${d.name}</div>
-                        <div class="text-slate-500 text-[11px] mt-0.5">Offre passaggio • Rimborso €${(d.transportCost || 0).toFixed(2)}</div>
-                    </div>
-                `).join('');
-
-            seekersGrid.innerHTML = seekers.length === 0
-                ? `<div class="text-xs text-slate-400 italic">Nessun passeggero in cerca.</div>`
-                : seekers.map(s => `
-                    <div class="p-3 bg-white rounded-xl border border-amber-200 text-xs shadow-sm">
-                        <div class="font-bold text-slate-800">${s.name}</div>
-                        <div class="text-slate-500 text-[11px] mt-0.5">Cerca un posto in auto</div>
-                    </div>
-                `).join('');
-
-            publicGrid.innerHTML = publicTrans.length === 0
-                ? `<div class="text-xs text-slate-400 italic">Nessun viaggio autonomo registrato.</div>`
-                : publicTrans.map(pt => `
-                    <div class="p-3 bg-white rounded-xl border border-slate-200 text-xs shadow-sm">
-                        <div class="font-bold text-slate-800">${pt.name}</div>
-                        <div class="text-slate-500 text-[11px] mt-0.5">${pt.transport === 'treno' ? 'Treno / Bus' : 'Mezzo Autonomo'} • Rimborso €${(pt.transportCost || 0).toFixed(2)}</div>
-                    </div>
-                `).join('');
-        }
-
-        function loadDriveSettings() {
-            const savedWebhook = localStorage.getItem('rimini_google_webhook_url') || '';
-            const webhookInput = document.getElementById('googleWebhookUrl');
-            if (webhookInput) webhookInput.value = savedWebhook;
-            updateDriveStatusBadge();
-        }
-
-        function saveDriveSettings() {
-            const webhookUrl = document.getElementById('googleWebhookUrl') ? document.getElementById('googleWebhookUrl').value.trim() : '';
-            localStorage.setItem('rimini_google_webhook_url', webhookUrl);
-            updateDriveStatusBadge();
-        }
-
-        function updateDriveStatusBadge() {
-            const webhookUrl = localStorage.getItem('rimini_google_webhook_url');
-            const dot = document.getElementById('driveSyncDot');
-            const text = document.getElementById('driveSyncText');
-
-            if (webhookUrl) {
-                if (dot) dot.className = "w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse";
-                if (text) text.innerText = "Google Sheets: Collegato";
-            } else {
-                if (dot) dot.className = "w-2.5 h-2.5 rounded-full bg-amber-500";
-                if (text) text.innerText = "Google Sheets: Non collegato";
-            }
-        }
-
-        function renderDriveEmbed() {
-            const container = document.getElementById('driveEmbedContainer');
-            if (!container) return;
-            container.innerHTML = `
-                <div class="w-16 h-16 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center text-2xl mx-auto mb-3">
-                    <i class="fa-brands fa-google-drive"></i>
-                </div>
-                <h3 class="font-bold text-base text-slate-800">Sincronizzazione Google Sheets Attiva</h3>
-                <p class="text-xs text-slate-500 max-w-md mx-auto mt-1 mb-4">I dati inviati dagli utenti vengono memorizzati e possono essere esportati in formato Excel in qualunque momento.</p>
-                <button onclick="exportTransportCSV()" class="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shadow">
-                    Scarica Prospetto Rimborsi Trasporto
-                </button>
-            `;
-        }
-
-        async function autoPushToGoogleDrive() {
-            const webhookUrl = localStorage.getItem('rimini_google_webhook_url');
-            if (!webhookUrl) return;
+            formData.set('sistemazione', isSingle ? 'Singola' : 'Doppia');
+            formData.set('extras', extrasList);
+            formData.set('extraTotal', `€${extraTotal.toFixed(2)}`);
 
             try {
-                await fetch(webhookUrl, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    mode: 'no-cors',
-                    body: JSON.stringify({
-                        timestamp: new Date().toISOString(),
-                        participants: participants
-                    })
+                await fetch("/", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+                    body: new URLSearchParams(formData).toString()
                 });
-            } catch (e) {
-                console.error("Google Drive push error:", e);
+
+                alert("Registrazione inviata con successo!");
+                form.reset();
+                updateCalculations();
+            } catch (error) {
+                alert("Si è verificato un errore durante l'invio. Riprova.");
+                console.error("Errore Netlify Forms:", error);
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = `<i class="fa-solid fa-paper-plane text-lg"></i> <span>Invia Registrazione</span>`;
             }
         }
-
-        function exportToGoogleSheets() {
-            let csvContent = "\uFEFFPartecipante,Contatto,Tipologia Stanza,Stanza Assegnata,Intolleranze / Diete,SPA (€30),Garage (€56),Trasporto,Rimborso Trasporto (€),Totale Extra Fuori Budget (€)\n";
-            participants.forEach(p => {
-                csvContent += `"${p.name}","${p.contact || ''}","${p.roomType === 'single' ? 'Singola' : 'Doppia'}","${p.assignedRoom || 'Non Assegnata'}","${p.dietary || 'Nessuna'}","${p.spa ? 'SI' : 'NO'}","${p.garage ? 'SI' : 'NO'}","${p.transport}","${(p.transportCost || 0).toFixed(2)}","${(p.totalExtra || 0).toFixed(2)}"\n`;
-            });
-
-            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = `Rimini_Weekend_2026_Partecipanti_Completo.csv`;
-            a.click();
-            URL.revokeObjectURL(url);
-            showToast("CSV Completo Scaricato", "Pronto da aprire in Excel o Google Fogli!");
-        }
-
-        // Modals & UI Helpers
-        function openWorkspaceModal() { document.getElementById('workspaceModal').classList.remove('hidden'); }
-        function closeWorkspaceModal() { document.getElementById('workspaceModal').classList.add('hidden'); }
-        
-        function openShareModal() { 
-            const input = document.getElementById('shareUrlInput');
-            const warningBanner = document.getElementById('sandboxWarningBanner');
-            
-            // Check if saved custom URL exists or current window location
-            const savedCustomUrl = localStorage.getItem('rimini_public_app_url');
-            let currentUrl = savedCustomUrl || window.location.href;
-
-            // Detect if running inside iframe or sandbox
-            const isSandbox = window.self !== window.top || currentUrl.includes('blob:') || currentUrl.includes('about:blank') || currentUrl.includes('sandbox');
-
-            if (warningBanner) {
-                if (isSandbox && !savedCustomUrl) {
-                    warningBanner.classList.remove('hidden');
-                } else {
-                    warningBanner.classList.add('hidden');
-                }
-            }
-
-            if (input) {
-                input.value = currentUrl;
-                updateQrCode(currentUrl);
-            }
-
-            document.getElementById('shareModal').classList.remove('hidden'); 
-        }
-
-        function closeShareModal() { document.getElementById('shareModal').classList.add('hidden'); }
-
-        function handleShareUrlChange() {
-            const input = document.getElementById('shareUrlInput');
-            if (!input) return;
-            const newUrl = input.value.trim();
-            if (newUrl) {
-                localStorage.setItem('rimini_public_app_url', newUrl);
-                updateQrCode(newUrl);
-            }
-        }
-
-        function updateQrCode(url) {
-            const qrImg = document.getElementById('shareQrCodeImg');
-            if (qrImg && url) {
-                qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(url)}`;
-            }
-        }
-
-        function copyShareUrl() {
-            const input = document.getElementById('shareUrlInput');
-            if (input) {
-                input.select();
-                document.execCommand('copy');
-                showToast("Link Copiato!", "Condividi il link con i colleghi per far compilare le loro schede.");
-            }
-        }
-
-        function shareOnWhatsApp() {
-            const input = document.getElementById('shareUrlInput');
-            const url = input ? input.value.trim() : window.location.href;
-            const text = `Ciao! Ecco il link per registrare la tua presenza e la richiesta di rimborso trasporto per il Weekend Rimini 2026:\n${url}`;
-            window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`, '_blank');
-        }
-
-        function shareViaEmail() {
-            const input = document.getElementById('shareUrlInput');
-            const url = input ? input.value.trim() : window.location.href;
-            const subject = "Registrazione e Rimborso Trasporto - Weekend Rimini 2026";
-            const body = `Ciao,\n\nCompila la tua scheda partecipante e inserisci l'importo delle spese di trasporto da rimborsare per il weekend a Rimini cliccando su questo link:\n\n${url}\n\nA presto!`;
-            window.open(`mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`, '_blank');
-        }
-
-        function showToast(title, message) {
-            document.getElementById('toastTitle').innerText = title;
-            document.getElementById('toastMessage').innerText = message;
-            document.getElementById('toastModal').classList.remove('hidden');
-        }
-        function closeToast() { document.getElementById('toastModal').classList.add('hidden'); }
-
-        function removeParticipant(id) {
-            participants = participants.filter(p => p.id !== id);
-            if (typeof window.deleteParticipantFromCloud === 'function') {
-                window.deleteParticipantFromCloud(id);
-            }
-            autoPushToGoogleDrive();
-            updateHeaderTotals();
-            renderAdminTable();
-            renderTransportExtractTable();
-            renderRoomsMatrix();
-            renderCarpoolSection();
-            showToast("Rimosso", "Il partecipante è stato eliminato.");
-        }
-
-        function promptClearAllData() {
-            participants.forEach(p => {
-                if (typeof window.deleteParticipantFromCloud === 'function') {
-                    window.deleteParticipantFromCloud(p.id);
-                }
-            });
-            participants = [];
-            autoPushToGoogleDrive();
-            updateHeaderTotals();
-            renderAdminTable();
-            renderTransportExtractTable();
-            renderRoomsMatrix();
-            renderCarpoolSection();
-            showToast("Dati Azzerati", "Puoi condividere il modulo pulito ai partecipanti.");
-        }
-
-        // Window Load Initialization
-        window.onload = function() {
-            setUserRole('participant'); // Default to participant view for shareability
-            updateCalculations();
-            updateHeaderTotals();
-            loadDriveSettings();
-            renderAdminTable();
-            renderTransportExtractTable();
-            renderRoomsMatrix();
-            renderCarpoolSection();
-        };
     </script>
 </body>
 </html>
